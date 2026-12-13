@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Notes: Basics, History & the 5 Types of SQL</title>
+<style>
+  :root {
+    --bg: #f7f8fb;
+    --surface: #ffffff;
+    --text: #1f2430;
+    --muted: #5d6475;
+    --border: #e3e6ee;
+    --accent: #2563eb;
+    --accent-soft: #e8efff;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --kw: #7dd3fc;
+    --str: #fca5a5;
+    --cm: #94a3b8;
+    --ddl: #2563eb;
+    --dml: #16a34a;
+    --dql: #9333ea;
+    --dcl: #ea580c;
+    --tcl: #db2777;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --text: #e6edf3;
+      --muted: #9aa4b2;
+      --border: #2a313c;
+      --accent: #60a5fa;
+      --accent-soft: #1b2a44;
+      --code-bg: #0a0e14;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 17px;
+  }
+  .layout { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  nav {
+    width: 260px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 20px;
+  }
+  nav h2 { font-size: 20px; margin: 0 0 20px; }
+  nav h2 span { color: var(--accent); }
+  nav ol { list-style: none; padding: 0; margin: 0; }
+  nav li { margin: 2px 0; }
+  nav a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 15px;
+  }
+  nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  nav .sub a { padding-left: 24px; font-size: 14px; }
+
+  /* Main */
+  main { flex: 1; max-width: 900px; padding: 48px 56px 96px; }
+  header.hero { margin-bottom: 48px; }
+  header.hero h1 { font-size: 42px; line-height: 1.15; margin: 0 0 12px; }
+  header.hero p { color: var(--muted); font-size: 19px; margin: 0; }
+
+  section { margin-bottom: 64px; scroll-margin-top: 20px; }
+  h2.section-title {
+    font-size: 30px;
+    margin: 0 0 8px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+  }
+  h3 { font-size: 22px; margin: 36px 0 10px; scroll-margin-top: 20px; }
+  h4 { font-size: 18px; margin: 24px 0 8px; }
+  p { margin: 10px 0; }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  strong { color: var(--text); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 18px 0;
+  }
+  .note {
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 18px 0;
+  }
+
+  /* Code */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 16px 20px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 14.5px;
+    line-height: 1.55;
+  }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; }
+  p code, li code, td code {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  .kw { color: var(--kw); font-weight: 600; }
+  .str { color: var(--str); }
+  .cm { color: var(--cm); font-style: italic; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 15.5px;
+  }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--accent-soft); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Timeline */
+  .timeline { position: relative; margin: 24px 0; padding-left: 28px; }
+  .timeline::before {
+    content: ""; position: absolute; left: 8px; top: 4px; bottom: 4px;
+    width: 2px; background: var(--border);
+  }
+  .tl-item { position: relative; margin-bottom: 22px; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -26px; top: 6px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 3px solid var(--bg);
+  }
+  .tl-year { font-weight: 700; color: var(--accent); }
+
+  /* Five types overview */
+  .types-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .type-box {
+    border-radius: 10px;
+    padding: 14px;
+    color: #fff;
+    text-decoration: none;
+  }
+  .type-box b { display: block; font-size: 22px; }
+  .type-box span { font-size: 13.5px; opacity: 0.95; }
+  .type-box small { display: block; margin-top: 8px; font-family: "SF Mono", Menlo, monospace; font-size: 12px; opacity: 0.9; }
+  .bg-ddl { background: var(--ddl); }
+  .bg-dml { background: var(--dml); }
+  .bg-dql { background: var(--dql); }
+  .bg-dcl { background: var(--dcl); }
+  .bg-tcl { background: var(--tcl); }
+
+  .type-heading { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    color: #fff; font-size: 14px; font-weight: 700;
+    padding: 3px 10px; border-radius: 6px;
+  }
+
+  @media (max-width: 860px) {
+    nav { display: none; }
+    main { padding: 28px 20px 64px; }
+    header.hero h1 { font-size: 32px; }
+  }
+  @media print {
+    nav { display: none; }
+    main { max-width: none; padding: 0; }
+    section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <h2><span>SQL</span> Notes</h2>
+  <ol>
+    <li><a href="#install">1. Installing SQL</a></li>
+    <li class="sub"><a href="#install-mac">Mac</a></li>
+    <li class="sub"><a href="#install-windows">Windows</a></li>
+    <li class="sub"><a href="#install-verify">Check it works</a></li>
+    <li><a href="#basics">2. Basics of SQL</a></li>
+    <li class="sub"><a href="#what-is-sql">What is SQL?</a></li>
+    <li class="sub"><a href="#database">Database &amp; DBMS</a></li>
+    <li class="sub"><a href="#rdbms">RDBMS &amp; Tables</a></li>
+    <li class="sub"><a href="#keys">Keys</a></li>
+    <li class="sub"><a href="#datatypes">Data Types</a></li>
+    <li class="sub"><a href="#syntax">Syntax Rules</a></li>
+    <li><a href="#history">3. History of SQL</a></li>
+    <li><a href="#types">4. The 5 Types of SQL</a></li>
+    <li class="sub"><a href="#ddl">DDL</a></li>
+    <li class="sub"><a href="#dml">DML</a></li>
+    <li class="sub"><a href="#dql">DQL</a></li>
+    <li class="sub"><a href="#dcl">DCL</a></li>
+    <li class="sub"><a href="#tcl">TCL</a></li>
+    <li><a href="#summary">5. Quick Summary</a></li>
+  </ol>
+</nav>
+
+<main>
+  <header class="hero">
+    <h1>SQL Notes</h1>
+    <p>How to install SQL on Mac and Windows, the basics of SQL, where it came from, and the five types of SQL commands.</p>
+  </header>
+
+  <!-- ===================== INSTALLATION ===================== -->
+  <section id="install">
+    <h2 class="section-title">1. Installing SQL (MySQL)</h2>
+    <p>SQL is a language, so you don't install "SQL" itself. You install a <strong>database (DBMS)</strong> that understands SQL. In these notes we use <strong>MySQL</strong>: it's free, popular, and works on both Mac and Windows.</p>
+    <div class="card">
+      <h4 style="margin-top:0">What we will install</h4>
+      <ul>
+        <li><strong>MySQL Community Server</strong>: the database itself. It runs in the background and stores your data.</li>
+        <li><strong>MySQL Workbench</strong>: a free app where you type and run SQL queries (optional, but easier than the terminal).</li>
+      </ul>
+      <p style="margin-bottom:0">Download both from <code>dev.mysql.com/downloads</code>. When asked to log in, click <strong>"No thanks, just start my download"</strong>.</p>
+    </div>
+
+    <h3 id="install-mac">Install on Mac</h3>
+    <h4>Option A: Installer (easiest)</h4>
+    <ol>
+      <li>Go to <code>dev.mysql.com/downloads/mysql</code> and pick <strong>macOS</strong>.</li>
+      <li>Download the <strong>DMG Archive</strong> that matches your Mac:
+        <ul>
+          <li><strong>ARM, 64-bit</strong> for Apple Silicon (M1, M2, M3, M4).</li>
+          <li><strong>x86, 64-bit</strong> for older Intel Macs.</li>
+        </ul>
+        Not sure? Click the Apple menu → <strong>About This Mac</strong> and check the Chip / Processor line.
+      </li>
+      <li>Open the <code>.dmg</code> file and double-click the <code>.pkg</code> installer. Click <strong>Continue</strong> through the steps.</li>
+      <li>When asked, choose <strong>"Use Strong Password Encryption"</strong> and set a <strong>root password</strong>. Write it down, you will need it every time you connect.</li>
+      <li>Finish the install. MySQL starts automatically. You can start or stop it later from <strong>System Settings → MySQL</strong> (at the bottom of the sidebar).</li>
+      <li>Add MySQL to your terminal's PATH so the <code>mysql</code> command works:</li>
+    </ol>
+<pre><code><span class="cm"># Run once in Terminal, then close and reopen Terminal</span>
+echo <span class="str">'export PATH="/usr/local/mysql/bin:$PATH"'</span> >> ~/.zshrc
+source ~/.zshrc</code></pre>
+
+    <h4>Option B: Homebrew (for terminal users)</h4>
+<pre><code><span class="cm"># Install and start MySQL</span>
+brew install mysql
+brew services start mysql
+
+<span class="cm"># Set a root password and remove unsafe defaults</span>
+mysql_secure_installation</code></pre>
+
+    <h4>Install MySQL Workbench (Mac)</h4>
+    <p>Download <strong>MySQL Workbench</strong> for macOS (choose ARM or x86 to match your Mac) from <code>dev.mysql.com/downloads/workbench</code>, open the <code>.dmg</code>, and drag it into <strong>Applications</strong>.</p>
+
+    <h3 id="install-windows">Install on Windows</h3>
+    <ol>
+      <li>Go to <code>dev.mysql.com/downloads/mysql</code> and pick <strong>Microsoft Windows</strong>.</li>
+      <li>Download the <strong>MSI Installer</strong> (Windows x86, 64-bit).</li>
+      <li>Run the <code>.msi</code> file, accept the license, and choose the <strong>Typical</strong> setup.</li>
+      <li>At the end, leave <strong>"Run MySQL Configurator"</strong> ticked and click <strong>Finish</strong>.</li>
+      <li>In the <strong>MySQL Configurator</strong>:
+        <ul>
+          <li>Keep the default <strong>port 3306</strong>.</li>
+          <li>Set a <strong>root password</strong> and write it down.</li>
+          <li>Keep <strong>"Configure MySQL Server as a Windows Service"</strong> and <strong>"Start the MySQL Server at System Startup"</strong> ticked.</li>
+          <li>Click <strong>Next</strong> → <strong>Execute</strong> → <strong>Finish</strong>.</li>
+        </ul>
+      </li>
+      <li>Download and install <strong>MySQL Workbench</strong> for Windows from <code>dev.mysql.com/downloads/workbench</code>.</li>
+      <li>(Optional) To use <code>mysql</code> in Command Prompt, add MySQL to your PATH:
+        <ul>
+          <li>Search for <strong>"Edit the system environment variables"</strong> → <strong>Environment Variables</strong>.</li>
+          <li>Under <strong>System variables</strong>, select <strong>Path</strong> → <strong>Edit</strong> → <strong>New</strong>.</li>
+          <li>Paste <code>C:\Program Files\MySQL\MySQL Server 8.4\bin</code> (change the version number to match yours), then click OK and reopen Command Prompt.</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="note">If MySQL isn't running on Windows, press <strong>Win + R</strong>, type <code>services.msc</code>, find <strong>MySQL</strong> in the list, and click <strong>Start</strong>.</div>
+
+    <h3 id="install-verify">Check that it works</h3>
+    <p><strong>In the terminal / Command Prompt:</strong></p>
+<pre><code>mysql -u root -p
+<span class="cm"># Enter your root password when asked</span></code></pre>
+    <p><strong>In MySQL Workbench:</strong> click the <strong>Local instance</strong> connection on the home screen (or <strong>+</strong> to add one: host <code>localhost</code>, port <code>3306</code>, user <code>root</code>) and enter your password.</p>
+    <p>Now run your first queries:</p>
+<pre><code><span class="kw">SELECT</span> VERSION();          <span class="cm">-- shows your MySQL version</span>
+<span class="kw">CREATE DATABASE</span> school;    <span class="cm">-- make a practice database</span>
+<span class="kw">USE</span> school;                <span class="cm">-- start working inside it</span>
+<span class="kw">SHOW DATABASES</span>;            <span class="cm">-- list all databases</span></code></pre>
+    <div class="note">In Workbench, run the current line with <strong>Ctrl + Enter</strong> (Windows) or <strong>Cmd + Enter</strong> (Mac). The lightning-bolt button runs everything.</div>
+  </section>
+
+  <!-- ===================== BASICS ===================== -->
+  <section id="basics">
+    <h2 class="section-title">2. Basics of SQL</h2>
+
+    <h3 id="what-is-sql">What is SQL?</h3>
+    <p><strong>SQL (Structured Query Language)</strong> is the standard language used to <strong>store, read, change, and manage data</strong> in a relational database. It is usually pronounced "S-Q-L" or "sequel".</p>
+    <p>SQL is a <strong>declarative</strong> language: you describe <em>what</em> data you want, and the database works out <em>how</em> to get it.</p>
+    <div class="card">
+      <h4 style="margin-top:0">What you can do with SQL</h4>
+      <ul>
+        <li>Create databases and tables</li>
+        <li>Insert, update, and delete records</li>
+        <li>Retrieve (query) data with filters, sorting, and grouping</li>
+        <li>Give or take away user permissions</li>
+        <li>Group several changes together so they all succeed or all fail (transactions)</li>
+      </ul>
+    </div>
+    <p><strong>Popular databases that use SQL:</strong> MySQL, PostgreSQL, Oracle Database, Microsoft SQL Server, SQLite, MariaDB.</p>
+
+    <h3 id="database">Database &amp; DBMS</h3>
+    <p>A <strong>database</strong> is an organised collection of data stored so it can be easily accessed and managed.</p>
+    <p>A <strong>DBMS (Database Management System)</strong> is the software that creates and manages the database, for example MySQL or PostgreSQL. You talk to the DBMS using SQL.</p>
+
+    <h3 id="rdbms">RDBMS &amp; Tables</h3>
+    <p>An <strong>RDBMS (Relational DBMS)</strong> stores data in <strong>tables</strong> that can be linked (related) to each other. SQL is the language of relational databases.</p>
+    <ul>
+      <li><strong>Table</strong>: a collection of related data, organised in rows and columns.</li>
+      <li><strong>Row (record / tuple)</strong>: a single entry in the table.</li>
+      <li><strong>Column (field / attribute)</strong>: one property of the data, such as a name or age.</li>
+    </ul>
+    <p>Example table: <code>students</code></p>
+    <table>
+      <tr><th>id</th><th>name</th><th>age</th><th>city</th></tr>
+      <tr><td>1</td><td>Aarav</td><td>20</td><td>Mumbai</td></tr>
+      <tr><td>2</td><td>Priya</td><td>22</td><td>Pune</td></tr>
+      <tr><td>3</td><td>Rohan</td><td>21</td><td>Delhi</td></tr>
+    </table>
+    <p>This table has <strong>3 rows</strong> and <strong>4 columns</strong>.</p>
+
+    <h3 id="keys">Keys</h3>
+    <table>
+      <tr><th>Key</th><th>Meaning</th></tr>
+      <tr><td><strong>Primary Key</strong></td><td>A column that uniquely identifies each row. It cannot be NULL or repeated (e.g. <code>id</code>).</td></tr>
+      <tr><td><strong>Foreign Key</strong></td><td>A column that points to the primary key of another table, creating a link between the two.</td></tr>
+      <tr><td><strong>Unique Key</strong></td><td>Values must be unique, but one NULL is usually allowed.</td></tr>
+      <tr><td><strong>Candidate Key</strong></td><td>Any column (or set of columns) that could serve as the primary key.</td></tr>
+      <tr><td><strong>Composite Key</strong></td><td>A key made from two or more columns together.</td></tr>
+    </table>
+
+    <h3 id="datatypes">Common Data Types</h3>
+    <table>
+      <tr><th>Category</th><th>Data Types</th><th>Example</th></tr>
+      <tr><td>Numbers</td><td><code>INT</code>, <code>BIGINT</code>, <code>DECIMAL(p,s)</code>, <code>FLOAT</code></td><td>25, 99.95</td></tr>
+      <tr><td>Text</td><td><code>CHAR(n)</code>, <code>VARCHAR(n)</code>, <code>TEXT</code></td><td>'Priya'</td></tr>
+      <tr><td>Date &amp; Time</td><td><code>DATE</code>, <code>TIME</code>, <code>DATETIME</code>, <code>TIMESTAMP</code></td><td>'2026-11-27'</td></tr>
+      <tr><td>Boolean</td><td><code>BOOLEAN</code></td><td>TRUE / FALSE</td></tr>
+    </table>
+    <p><code>CHAR(n)</code> always uses n characters of space; <code>VARCHAR(n)</code> uses only as much as the value needs, up to n.</p>
+
+    <h3 id="syntax">Basic Syntax Rules</h3>
+    <ul>
+      <li>SQL keywords are <strong>not case-sensitive</strong>: <code>SELECT</code> and <code>select</code> are the same. Writing keywords in UPPERCASE is a common convention.</li>
+      <li>Statements usually end with a <strong>semicolon</strong> <code>;</code></li>
+      <li>Text values go in <strong>single quotes</strong>: <code>'Mumbai'</code></li>
+      <li>Comments: <code>-- single line</code> or <code>/* multi-line */</code></li>
+    </ul>
+<pre><code><span class="cm">-- Get the names of all students from Pune</span>
+<span class="kw">SELECT</span> name
+<span class="kw">FROM</span> students
+<span class="kw">WHERE</span> city = <span class="str">'Pune'</span>;</code></pre>
+  </section>
+
+  <!-- ===================== HISTORY ===================== -->
+  <section id="history">
+    <h2 class="section-title">3. History of SQL</h2>
+    <p>SQL grew out of research at IBM in the 1970s and became the standard language for relational databases.</p>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <span class="tl-year">1970</span>: <strong>Dr. Edgar F. Codd</strong>, a researcher at IBM, published the paper <em>"A Relational Model of Data for Large Shared Data Banks"</em>. It introduced the idea of storing data in tables (relations). Codd is called the <strong>father of relational databases</strong>.
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">1974</span>: <strong>Donald D. Chamberlin</strong> and <strong>Raymond F. Boyce</strong> at IBM created <strong>SEQUEL</strong> (Structured English Query Language) to work with Codd's model, as part of IBM's <strong>System R</strong> project.
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">Late 1970s</span>: The name was changed from SEQUEL to <strong>SQL</strong> because "SEQUEL" was a trademark held by another company. That is why many people still pronounce it "sequel".
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">1979</span>: <strong>Relational Software, Inc.</strong> (which later became <strong>Oracle Corporation</strong>) released <strong>Oracle V2</strong>, the first commercially available SQL-based RDBMS.
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">1981–1983</span>: IBM released its own SQL products, <strong>SQL/DS</strong> (1981) and <strong>DB2</strong> (1983).
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">1986</span>: <strong>ANSI</strong> (American National Standards Institute) adopted SQL as an official standard (SQL-86).
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">1987</span>: <strong>ISO</strong> (International Organization for Standardization) also adopted SQL as an international standard.
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">1989 – today</span>: The standard has been revised many times, adding new features while the core language stayed the same (see table below).
+      </div>
+    </div>
+
+    <h3>SQL Standard Versions</h3>
+    <table>
+      <tr><th>Version</th><th>Key Additions</th></tr>
+      <tr><td><strong>SQL-86</strong></td><td>First standard (ANSI 1986, ISO 1987)</td></tr>
+      <tr><td><strong>SQL-89</strong></td><td>Minor revision; added integrity constraints</td></tr>
+      <tr><td><strong>SQL-92</strong> (SQL2)</td><td>Major update: new JOIN syntax, more data types, string operations</td></tr>
+      <tr><td><strong>SQL:1999</strong> (SQL3)</td><td>Triggers, recursive queries, regular expressions, object-oriented features</td></tr>
+      <tr><td><strong>SQL:2003</strong></td><td>XML support, window functions, auto-generated columns</td></tr>
+      <tr><td><strong>SQL:2006</strong></td><td>More XML features (XQuery)</td></tr>
+      <tr><td><strong>SQL:2008</strong></td><td><code>TRUNCATE</code> statement, <code>INSTEAD OF</code> triggers</td></tr>
+      <tr><td><strong>SQL:2011</strong></td><td>Temporal (time-based) data</td></tr>
+      <tr><td><strong>SQL:2016</strong></td><td>JSON support, row pattern matching</td></tr>
+      <tr><td><strong>SQL:2019</strong></td><td>Multi-dimensional arrays (SQL/MDA)</td></tr>
+      <tr><td><strong>SQL:2023</strong></td><td>Property graph queries (SQL/PGQ), a native JSON data type</td></tr>
+    </table>
+    <div class="note">Each database (MySQL, PostgreSQL, Oracle, SQL Server) follows the standard but also adds its own extra features, so small syntax differences exist between them.</div>
+  </section>
+
+  <!-- ===================== FIVE TYPES ===================== -->
+  <section id="types">
+    <h2 class="section-title">4. The 5 Types of SQL</h2>
+    <p>SQL commands are grouped into five categories based on what they do.</p>
+
+    <div class="types-grid">
+      <a class="type-box bg-ddl" href="#ddl"><b>DDL</b><span>Data Definition Language</span><small>CREATE · ALTER · DROP · TRUNCATE · RENAME</small></a>
+      <a class="type-box bg-dml" href="#dml"><b>DML</b><span>Data Manipulation Language</span><small>INSERT · UPDATE · DELETE</small></a>
+      <a class="type-box bg-dql" href="#dql"><b>DQL</b><span>Data Query Language</span><small>SELECT</small></a>
+      <a class="type-box bg-dcl" href="#dcl"><b>DCL</b><span>Data Control Language</span><small>GRANT · REVOKE</small></a>
+      <a class="type-box bg-tcl" href="#tcl"><b>TCL</b><span>Transaction Control Language</span><small>COMMIT · ROLLBACK · SAVEPOINT</small></a>
+    </div>
+
+    <!-- DDL -->
+    <h3 id="ddl" class="type-heading"><span class="badge bg-ddl">DDL</span> Data Definition Language</h3>
+    <p>DDL commands define and change the <strong>structure</strong> of the database: tables, columns, schemas. They work on the table itself, not on the data inside it.</p>
+    <p>In most databases DDL changes are <strong>auto-committed</strong> (saved permanently straight away).</p>
+    <table>
+      <tr><th>Command</th><th>Purpose</th></tr>
+      <tr><td><code>CREATE</code></td><td>Creates a new database, table, view, or index</td></tr>
+      <tr><td><code>ALTER</code></td><td>Changes an existing table (add, modify, or remove a column)</td></tr>
+      <tr><td><code>DROP</code></td><td>Deletes the whole table (structure and data)</td></tr>
+      <tr><td><code>TRUNCATE</code></td><td>Removes all rows but keeps the table structure</td></tr>
+      <tr><td><code>RENAME</code></td><td>Renames a table</td></tr>
+    </table>
+<pre><code><span class="cm">-- CREATE: make a new table</span>
+<span class="kw">CREATE TABLE</span> students (
+    id    <span class="kw">INT PRIMARY KEY</span>,
+    name  <span class="kw">VARCHAR</span>(50) <span class="kw">NOT NULL</span>,
+    age   <span class="kw">INT</span>,
+    city  <span class="kw">VARCHAR</span>(50)
+);
+
+<span class="cm">-- ALTER: add a new column</span>
+<span class="kw">ALTER TABLE</span> students <span class="kw">ADD</span> email <span class="kw">VARCHAR</span>(100);
+
+<span class="cm">-- RENAME: rename the table (MySQL syntax)</span>
+<span class="kw">RENAME TABLE</span> students <span class="kw">TO</span> learners;
+
+<span class="cm">-- TRUNCATE: remove all rows, keep the table</span>
+<span class="kw">TRUNCATE TABLE</span> learners;
+
+<span class="cm">-- DROP: delete the table completely</span>
+<span class="kw">DROP TABLE</span> learners;</code></pre>
+
+    <!-- DML -->
+    <h3 id="dml" class="type-heading"><span class="badge bg-dml">DML</span> Data Manipulation Language</h3>
+    <p>DML commands work on the <strong>data inside the tables</strong>: adding, changing, and removing rows.</p>
+    <p>DML changes are <strong>not</strong> auto-committed in a transaction, so they can be undone with <code>ROLLBACK</code> before a <code>COMMIT</code>.</p>
+    <table>
+      <tr><th>Command</th><th>Purpose</th></tr>
+      <tr><td><code>INSERT</code></td><td>Adds new rows to a table</td></tr>
+      <tr><td><code>UPDATE</code></td><td>Changes existing rows</td></tr>
+      <tr><td><code>DELETE</code></td><td>Removes rows from a table</td></tr>
+    </table>
+<pre><code><span class="cm">-- INSERT: add rows</span>
+<span class="kw">INSERT INTO</span> students (id, name, age, city)
+<span class="kw">VALUES</span> (1, <span class="str">'Aarav'</span>, 20, <span class="str">'Mumbai'</span>),
+       (2, <span class="str">'Priya'</span>, 22, <span class="str">'Pune'</span>);
+
+<span class="cm">-- UPDATE: change a row</span>
+<span class="kw">UPDATE</span> students
+<span class="kw">SET</span> city = <span class="str">'Delhi'</span>
+<span class="kw">WHERE</span> id = 1;
+
+<span class="cm">-- DELETE: remove a row</span>
+<span class="kw">DELETE FROM</span> students
+<span class="kw">WHERE</span> id = 2;</code></pre>
+    <div class="note"><strong>Careful:</strong> leaving out <code>WHERE</code> in <code>UPDATE</code> or <code>DELETE</code> changes or deletes <strong>every row</strong> in the table.</div>
+
+    <!-- DQL -->
+    <h3 id="dql" class="type-heading"><span class="badge bg-dql">DQL</span> Data Query Language</h3>
+    <p>DQL is used to <strong>read (fetch) data</strong> from the database. It has one command, <code>SELECT</code>, and it never changes the data.</p>
+    <table>
+      <tr><th>Clause</th><th>Purpose</th></tr>
+      <tr><td><code>SELECT</code></td><td>Chooses which columns to show</td></tr>
+      <tr><td><code>FROM</code></td><td>Chooses the table</td></tr>
+      <tr><td><code>WHERE</code></td><td>Filters rows</td></tr>
+      <tr><td><code>GROUP BY</code></td><td>Groups rows that share a value</td></tr>
+      <tr><td><code>HAVING</code></td><td>Filters groups (used after <code>GROUP BY</code>)</td></tr>
+      <tr><td><code>ORDER BY</code></td><td>Sorts the result (<code>ASC</code> / <code>DESC</code>)</td></tr>
+      <tr><td><code>LIMIT</code></td><td>Limits the number of rows returned</td></tr>
+    </table>
+<pre><code><span class="cm">-- All columns, all rows</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> students;
+
+<span class="cm">-- Filter and sort</span>
+<span class="kw">SELECT</span> name, age
+<span class="kw">FROM</span> students
+<span class="kw">WHERE</span> age > 20
+<span class="kw">ORDER BY</span> age <span class="kw">DESC</span>;
+
+<span class="cm">-- Count students in each city, show cities with more than 1 student</span>
+<span class="kw">SELECT</span> city, <span class="kw">COUNT</span>(*) <span class="kw">AS</span> total
+<span class="kw">FROM</span> students
+<span class="kw">GROUP BY</span> city
+<span class="kw">HAVING</span> <span class="kw">COUNT</span>(*) > 1;</code></pre>
+    <div class="note">Some books place <code>SELECT</code> under DML. Many modern notes list it separately as DQL, which is why we have <strong>five</strong> types.</div>
+
+    <!-- DCL -->
+    <h3 id="dcl" class="type-heading"><span class="badge bg-dcl">DCL</span> Data Control Language</h3>
+    <p>DCL commands control <strong>who can access</strong> the database and what they are allowed to do. They handle permissions and security.</p>
+    <table>
+      <tr><th>Command</th><th>Purpose</th></tr>
+      <tr><td><code>GRANT</code></td><td>Gives a user permission to do something</td></tr>
+      <tr><td><code>REVOKE</code></td><td>Takes a permission back</td></tr>
+    </table>
+<pre><code><span class="cm">-- Allow user 'rahul' to read and insert into students</span>
+<span class="kw">GRANT SELECT</span>, <span class="kw">INSERT ON</span> students <span class="kw">TO</span> rahul;
+
+<span class="cm">-- Take back the INSERT permission</span>
+<span class="kw">REVOKE INSERT ON</span> students <span class="kw">FROM</span> rahul;</code></pre>
+
+    <!-- TCL -->
+    <h3 id="tcl" class="type-heading"><span class="badge bg-tcl">TCL</span> Transaction Control Language</h3>
+    <p>A <strong>transaction</strong> is a group of SQL statements that should be treated as one unit: either <strong>all</strong> of them succeed, or <strong>none</strong> of them do. TCL commands manage transactions and work together with DML.</p>
+    <table>
+      <tr><th>Command</th><th>Purpose</th></tr>
+      <tr><td><code>START TRANSACTION</code> / <code>BEGIN</code></td><td>Starts a transaction</td></tr>
+      <tr><td><code>COMMIT</code></td><td>Saves all changes permanently</td></tr>
+      <tr><td><code>ROLLBACK</code></td><td>Undoes all changes since the last commit</td></tr>
+      <tr><td><code>SAVEPOINT</code></td><td>Marks a point you can roll back to later</td></tr>
+    </table>
+<pre><code><span class="cm">-- Transfer 500 from account 1 to account 2</span>
+<span class="kw">START TRANSACTION</span>;
+
+<span class="kw">UPDATE</span> accounts <span class="kw">SET</span> balance = balance - 500 <span class="kw">WHERE</span> id = 1;
+<span class="kw">SAVEPOINT</span> after_debit;
+
+<span class="kw">UPDATE</span> accounts <span class="kw">SET</span> balance = balance + 500 <span class="kw">WHERE</span> id = 2;
+
+<span class="cm">-- If something went wrong with the second step:</span>
+<span class="cm">-- ROLLBACK TO after_debit;</span>
+
+<span class="kw">COMMIT</span>;  <span class="cm">-- save both changes</span></code></pre>
+
+    <h4>ACID properties of a transaction</h4>
+    <table>
+      <tr><th>Property</th><th>Meaning</th></tr>
+      <tr><td><strong>A</strong>tomicity</td><td>All steps happen, or none do</td></tr>
+      <tr><td><strong>C</strong>onsistency</td><td>The database moves from one valid state to another</td></tr>
+      <tr><td><strong>I</strong>solation</td><td>Transactions running at the same time do not interfere with each other</td></tr>
+      <tr><td><strong>D</strong>urability</td><td>Once committed, changes survive even a crash</td></tr>
+    </table>
+  </section>
+
+  <!-- ===================== SUMMARY ===================== -->
+  <section id="summary">
+    <h2 class="section-title">5. Quick Summary</h2>
+    <table>
+      <tr><th>Type</th><th>Full Form</th><th>Works On</th><th>Commands</th></tr>
+      <tr><td><span class="badge bg-ddl">DDL</span></td><td>Data Definition Language</td><td>Structure of tables</td><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>TRUNCATE</code>, <code>RENAME</code></td></tr>
+      <tr><td><span class="badge bg-dml">DML</span></td><td>Data Manipulation Language</td><td>Data in tables</td><td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td></tr>
+      <tr><td><span class="badge bg-dql">DQL</span></td><td>Data Query Language</td><td>Reading data</td><td><code>SELECT</code></td></tr>
+      <tr><td><span class="badge bg-dcl">DCL</span></td><td>Data Control Language</td><td>User permissions</td><td><code>GRANT</code>, <code>REVOKE</code></td></tr>
+      <tr><td><span class="badge bg-tcl">TCL</span></td><td>Transaction Control Language</td><td>Transactions</td><td><code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code></td></tr>
+    </table>
+
+    <h3>DELETE vs TRUNCATE vs DROP</h3>
+    <table>
+      <tr><th></th><th>DELETE</th><th>TRUNCATE</th><th>DROP</th></tr>
+      <tr><td><strong>Type</strong></td><td>DML</td><td>DDL</td><td>DDL</td></tr>
+      <tr><td><strong>Removes</strong></td><td>Selected rows (with WHERE) or all rows</td><td>All rows</td><td>The whole table</td></tr>
+      <tr><td><strong>Table structure</strong></td><td>Kept</td><td>Kept</td><td>Removed</td></tr>
+      <tr><td><strong>Can use WHERE</strong></td><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><td><strong>Rollback</strong></td><td>Yes (before commit)</td><td>Usually no</td><td>Usually no</td></tr>
+      <tr><td><strong>Speed</strong></td><td>Slower (row by row)</td><td>Fast</td><td>Fast</td></tr>
+    </table>
+  </section>
+</main>
+</div>
+</body>
+</html>
