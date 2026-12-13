@@ -3,13 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SQL Final Quiz: Foreign Keys, Views, Indexes</title>
+<title>SQL Final Quiz</title>
 
 <!-- Tailwind CSS (browser build: no install or build step needed) -->
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<!-- html-to-image: turns the result screen into a PNG for the screenshot button -->
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style type="text/tailwindcss">
   @theme {
     --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -38,18 +40,23 @@
       </div>
     </div>
 
-    <div id="hud" hidden class="ml-auto flex items-center gap-3 sm:gap-5">
-      <div class="hidden items-center gap-2.5 sm:flex">
-        <span id="avatar" class="grid size-8 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-orange-500 text-sm font-bold text-zinc-950"></span>
-        <div class="leading-tight">
-          <p id="playerName" class="text-sm font-medium"></p>
-          <p id="playerId" class="font-mono text-xs text-zinc-500"></p>
-        </div>
+    <div id="hud" hidden class="ml-auto flex items-center gap-2.5 sm:gap-4">
+      <div class="hidden items-center gap-2.5 md:flex">
+        <span class="avatar grid size-8 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-orange-500 text-sm font-bold text-zinc-950"></span>
+        <p class="playerName text-sm font-medium"></p>
       </div>
-      <div class="hidden h-8 w-px bg-white/10 sm:block"></div>
-      <div class="text-right leading-tight">
+      <div class="hidden h-8 w-px bg-white/10 md:block"></div>
+      <div class="hidden text-right leading-tight sm:block">
         <p class="text-[11px] uppercase tracking-wider text-zinc-500">Answered</p>
         <p class="font-mono text-sm"><span id="answered">0</span><span class="text-zinc-500">/<span class="total">0</span></span></p>
+      </div>
+      <div id="timerBox" data-state="ok"
+        class="rounded-xl px-3.5 py-1.5 text-right leading-tight ring-1 transition-colors
+               data-[state=ok]:bg-white/5 data-[state=ok]:ring-white/10
+               data-[state=warn]:bg-amber-400/10 data-[state=warn]:ring-amber-400/40
+               data-[state=danger]:animate-pulse data-[state=danger]:bg-rose-500/15 data-[state=danger]:ring-rose-500/50">
+        <p class="text-[11px] uppercase tracking-wider text-zinc-500">Time left</p>
+        <p id="timer" class="font-mono text-sm font-semibold tabular-nums">15:00</p>
       </div>
       <div class="rounded-xl bg-amber-400/10 px-3.5 py-1.5 text-right leading-tight ring-1 ring-amber-400/30">
         <p class="text-[11px] uppercase tracking-wider text-amber-300/80">Score</p>
@@ -62,28 +69,29 @@
   </div>
 </header>
 
-<!-- ===================== STEP 1: REGISTER / SIGN IN ===================== -->
-<section id="auth" class="mx-auto grid max-w-6xl gap-12 px-5 py-14 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:py-24">
+<!-- ===================== STEP 1: WHO IS PLAYING ===================== -->
+<section id="intro" class="mx-auto grid max-w-6xl gap-12 px-5 py-14 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:py-24">
   <div>
     <span class="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-300">
-      <span class="size-1.5 rounded-full bg-amber-400"></span> Final quiz · <span id="qCount"></span> questions
+      <span class="size-1.5 rounded-full bg-amber-400"></span> Final quiz · <span class="qCount"></span> questions · <span class="minutes"></span> minutes
     </span>
     <h2 class="mt-6 text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
       Prove you can<br><span class="bg-gradient-to-r from-amber-300 to-orange-500 bg-clip-text text-transparent">speak SQL.</span>
     </h2>
     <p class="mt-5 max-w-lg text-lg leading-relaxed text-zinc-400">
       Multiple choice and write-the-query questions on everything we covered.
-      You get <span class="font-semibold text-zinc-200">one attempt</span> per multiple-choice question, so think before you click.
+      You get <span class="font-semibold text-zinc-200">one attempt</span> per multiple-choice question
+      and <span class="font-semibold text-zinc-200"><span class="minutes"></span> minutes</span> in total.
     </p>
 
     <dl class="mt-9 grid max-w-md grid-cols-3 gap-3">
       <div class="rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <dt class="text-xs text-zinc-500">Questions</dt>
-        <dd id="statQuestions" class="mt-1 text-2xl font-bold"></dd>
+        <dd class="qCount mt-1 text-2xl font-bold"></dd>
       </div>
       <div class="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <dt class="text-xs text-zinc-500">Topics</dt>
-        <dd id="statTopics" class="mt-1 text-2xl font-bold"></dd>
+        <dt class="text-xs text-zinc-500">Minutes</dt>
+        <dd class="minutes mt-1 text-2xl font-bold"></dd>
       </div>
       <div class="rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <dt class="text-xs text-zinc-500">Write SQL</dt>
@@ -93,67 +101,36 @@
     <div id="topicChips" class="mt-6 flex max-w-lg flex-wrap gap-2"></div>
   </div>
 
-  <div class="rounded-2xl border border-white/10 bg-zinc-900/70 p-6 shadow-2xl shadow-black/50 backdrop-blur sm:p-8">
+  <form id="startForm" novalidate class="rounded-2xl border border-white/10 bg-zinc-900/70 p-6 shadow-2xl shadow-black/50 backdrop-blur sm:p-8">
     <h3 class="text-xl font-semibold">Before you start</h3>
-    <p class="mt-1 text-sm text-zinc-400">No password needed. This is only used to save your score.</p>
+    <p class="mt-1 text-sm text-zinc-400">Shown on your result card. Nothing is saved or sent anywhere.</p>
 
-    <div id="tabs" role="tablist" class="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-zinc-950 p-1 ring-1 ring-white/10">
-      <button type="button" role="tab" data-tab="register" aria-selected="true"
-        class="rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:text-zinc-200 aria-selected:bg-zinc-800 aria-selected:text-white aria-selected:shadow">New user</button>
-      <button type="button" role="tab" data-tab="login" aria-selected="false"
-        class="rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:text-zinc-200 aria-selected:bg-zinc-800 aria-selected:text-white aria-selected:shadow">I already registered</button>
-    </div>
-
-    <form id="registerForm" autocomplete="on" class="mt-6 space-y-4">
-      <label class="block">
-        <span class="text-sm font-medium text-zinc-300">Full name</span>
-        <input name="name" required maxlength="60" placeholder="Priya Sharma"
-          class="mt-1.5 block w-full rounded-lg border border-white/10 bg-zinc-950 px-3.5 py-2.5 text-[15px] text-white outline-none transition placeholder:text-zinc-600 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10">
-      </label>
+    <div class="mt-6 space-y-4">
       <label class="block">
         <span class="text-sm font-medium text-zinc-300">Username</span>
-        <input name="username" required maxlength="20" placeholder="priya_s"
+        <input name="username" required maxlength="20" autocomplete="username" placeholder="priya_s"
           class="mt-1.5 block w-full rounded-lg border border-white/10 bg-zinc-950 px-3.5 py-2.5 text-[15px] text-white outline-none transition placeholder:text-zinc-600 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10">
         <span class="mt-1 block text-xs text-zinc-500">3 to 20 characters: letters, numbers, _ and .</span>
       </label>
       <label class="block">
         <span class="text-sm font-medium text-zinc-300">Email</span>
-        <input name="email" type="email" required maxlength="100" placeholder="you@example.com"
+        <input name="email" type="email" required maxlength="100" autocomplete="email" placeholder="you@example.com"
           class="mt-1.5 block w-full rounded-lg border border-white/10 bg-zinc-950 px-3.5 py-2.5 text-[15px] text-white outline-none transition placeholder:text-zinc-600 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10">
       </label>
-      <button type="submit"
-        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-50">
-        Register
-      </button>
-    </form>
-
-    <form id="loginForm" hidden class="mt-6 space-y-4">
-      <label class="block">
-        <span class="text-sm font-medium text-zinc-300">User ID, username or email</span>
-        <input name="login" required placeholder="U0001"
-          class="mt-1.5 block w-full rounded-lg border border-white/10 bg-zinc-950 px-3.5 py-2.5 font-mono text-[15px] text-white outline-none transition placeholder:text-zinc-600 focus:border-amber-400/60 focus:ring-4 focus:ring-amber-400/10">
-      </label>
-      <button type="submit"
-        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-50">
-        Continue
-      </button>
-    </form>
-
-    <div id="welcome" hidden class="mt-6">
-      <div class="rounded-xl border border-dashed border-amber-400/50 bg-amber-400/5 p-6 text-center">
-        <p class="text-sm text-zinc-400">Your user ID</p>
-        <p id="newId" class="mt-1 font-mono text-4xl font-bold tracking-wider text-amber-300"></p>
-        <button type="button" id="copyId" class="mt-3 rounded-md px-2 py-1 text-xs font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white">Copy ID</button>
-        <p class="mt-2 text-xs text-zinc-500">Save it: use it to take the quiz again later.</p>
-      </div>
-      <button type="button" id="startBtn"
-        class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 active:scale-[.99]">
-        Start the quiz →
-      </button>
     </div>
 
-    <p id="authMsg" role="alert" class="mt-4 min-h-5 text-sm data-[kind=bad]:text-rose-400 data-[kind=good]:text-emerald-400"></p>
-  </div>
+    <ul class="mt-6 space-y-2 rounded-xl border border-white/5 bg-zinc-950/60 p-4 text-sm text-zinc-400">
+      <li class="flex gap-2"><span class="text-amber-400">⏱</span> The timer starts as soon as you press Start.</li>
+      <li class="flex gap-2"><span class="text-amber-400">☝</span> Multiple choice: one attempt, then the answer is shown.</li>
+      <li class="flex gap-2"><span class="text-amber-400">⌨</span> Write the SQL: check as many times as you like.</li>
+    </ul>
+
+    <button type="submit"
+      class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 active:scale-[.99]">
+      Start the quiz →
+    </button>
+    <p id="formMsg" role="alert" class="mt-3 text-sm text-rose-400 empty:hidden"></p>
+  </form>
 </section>
 
 <!-- ===================== STEP 2: THE QUIZ ===================== -->
@@ -166,23 +143,33 @@
   </aside>
 
   <main class="min-w-0">
-    <section id="result" hidden class="mb-10"></section>
     <div id="quiz" class="space-y-5"></div>
 
-    <div id="submitBox" class="mt-12 flex flex-col gap-5 rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-6 sm:flex-row sm:items-center sm:justify-between">
+    <div id="finishBox" class="mt-12 flex flex-col gap-5 rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-900 to-zinc-900/40 p-6 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 class="text-lg font-semibold">Ready to submit?</h3>
-        <p id="submitHint" class="mt-1 text-sm text-zinc-400"></p>
-        <p id="submitMsg" role="alert" class="mt-2 text-sm text-rose-400 empty:hidden"></p>
+        <h3 class="text-lg font-semibold">Done?</h3>
+        <p id="finishHint" class="mt-1 text-sm text-zinc-400"></p>
       </div>
-      <button type="button" id="submitBtn"
+      <button type="button" id="finishBtn"
         class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-400 px-6 py-3 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-50">
-        Submit quiz
+        Finish quiz
       </button>
+    </div>
+
+    <div id="reviewBar" hidden class="mt-12 flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/60 p-6 text-center">
+      <p class="text-sm text-zinc-400">You're reviewing your answers. The quiz is finished.</p>
+      <button type="button" class="showResult rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300">Back to my result</button>
     </div>
 
     <footer class="py-12 text-center text-sm text-zinc-600">Basics · DDL · DML · DQL · DCL · TCL · Foreign Keys · Views · Indexes</footer>
   </main>
+</div>
+
+<!-- ===================== STEP 3: RESULT SCREEN (fits the window) ===================== -->
+<div id="resultScreen" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"
+  class="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-zinc-950 p-3 sm:p-5">
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,rgba(251,191,36,0.16),transparent)]"></div>
+  <div id="resultCard" class="relative my-auto w-full max-w-4xl"></div>
 </div>
 
 <!-- "Mission Passed!" / "Busted!" banner -->
@@ -192,7 +179,7 @@
 
 <!-- small notices -->
 <div id="toast" hidden role="status"
-  class="fixed bottom-5 left-1/2 z-40 w-max max-w-[90vw] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-2xl shadow-black/50
+  class="fixed bottom-5 left-1/2 z-[60] w-max max-w-[90vw] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-2xl shadow-black/50
          data-[kind=bad]:border-rose-500/40 data-[kind=bad]:bg-rose-950 data-[kind=bad]:text-rose-100
          data-[kind=good]:border-emerald-500/40 data-[kind=good]:bg-emerald-950 data-[kind=good]:text-emerald-100
          data-[kind=info]:border-white/10 data-[kind=info]:bg-zinc-900 data-[kind=info]:text-zinc-200"></div>
@@ -200,6 +187,8 @@
 
 <script>
 /*
+  Front end only: nothing is saved or sent anywhere.
+
   Question types
   - mcq:  options[], answer = index of the right option (one attempt only)
   - code: accept = list of regexes, tested against the typed SQL after normalise():
@@ -207,6 +196,8 @@
           no spaces around ( ) , = < > ! * + - @ and no trailing semicolon.
           e.g. "SELECT * FROM posts WHERE id = 3;"  ->  "select*from posts where id=3"
 */
+const QUIZ_MINUTES = 15;
+
 const QUESTIONS = [
   /* ---------- SQL Basics ---------- */
   {
@@ -445,111 +436,80 @@ const TOPICS = [...new Set(QUESTIONS.map(q => q.topic))];
 const slug = t => "topic-" + t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const LETTER = j => String.fromCharCode(65 + j);
 const stripTags = s => s.replace(/<[^>]+>/g, "");
+const topicIndexes = t => QUESTIONS.map((q, i) => (q.topic === t ? i : -1)).filter(i => i >= 0);
 
 let score = 0;
-let currentUser = null;   // saved by server.js in users.json
-let startedAt = null;
+let player = null;        // { username, email }
+let startedAt = 0;
+let deadline = 0;
+let timerId = null;
+let finished = false;
+let result = null;
 
-// one entry per question; sent to the server on submit
 const answers = QUESTIONS.map(() => ({ response: null, correct: false, wrongTries: 0, revealedAnswer: false }));
 
 /* ---------- intro screen numbers ---------- */
-$("#qCount").textContent = TOTAL;
-$("#statQuestions").textContent = TOTAL;
-$("#statTopics").textContent = TOPICS.length;
-$("#statCode").textContent = QUESTIONS.filter(q => q.type === "code").length;
+$$(".qCount").forEach(el => (el.textContent = TOTAL));
+$$(".minutes").forEach(el => (el.textContent = QUIZ_MINUTES));
 $$(".total").forEach(el => (el.textContent = TOTAL));
+$("#statCode").textContent = QUESTIONS.filter(q => q.type === "code").length;
+$("#timer").textContent = fmtClock(QUIZ_MINUTES * 60);
 $("#topicChips").innerHTML = TOPICS
   .map(t => `<span class="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-zinc-400">${t}</span>`)
   .join("");
 
-/* ---------- server calls ---------- */
-async function api(path, body) {
-  let res;
-  try {
-    res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new Error("Can't reach the quiz server. Run \"node server.js\" in the 07_Quiz folder and open http://localhost:3000");
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Something went wrong (" + res.status + ").");
-  return data;
-}
-
-/* ---------- step 1: register / sign in ---------- */
-function authMsg(text, kind = "bad") {
-  const el = $("#authMsg");
-  el.textContent = text;
-  el.dataset.kind = kind;
-}
-
-$$("#tabs button").forEach(tab => {
-  tab.onclick = () => {
-    $$("#tabs button").forEach(t => t.setAttribute("aria-selected", t === tab));
-    $("#registerForm").hidden = tab.dataset.tab !== "register";
-    $("#loginForm").hidden = tab.dataset.tab !== "login";
-    authMsg("");
-  };
-});
-
-async function withButton(btn, fn) {
-  btn.disabled = true;
-  try { await fn(); } catch (err) { authMsg(err.message); } finally { btn.disabled = false; }
-}
-
-$("#registerForm").onsubmit = e => {
+/* ---------- step 1: username + email ---------- */
+$("#startForm").onsubmit = e => {
   e.preventDefault();
-  const form = e.target;
-  withButton($("button", form), async () => {
-    const { user } = await api("/api/register", Object.fromEntries(new FormData(form)));
-    currentUser = user;
-    form.hidden = true;
-    $("#tabs").hidden = true;
-    $("#newId").textContent = user.id;
-    $("#welcome").hidden = false;
-    authMsg("Registered as " + user.username + ".", "good");
-  });
-};
-
-$("#loginForm").onsubmit = e => {
-  e.preventDefault();
-  withButton($("button", e.target), async () => {
-    const { user, attempts } = await api("/api/login", Object.fromEntries(new FormData(e.target)));
-    currentUser = user;
-    startQuiz();
-    toast(attempts
-      ? `Welcome back, ${user.name}! You've submitted this quiz ${attempts} time${attempts > 1 ? "s" : ""} before.`
-      : `Welcome back, ${user.name}!`, "good");
-  });
-};
-
-$("#copyId").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(currentUser.id);
-    $("#copyId").textContent = "Copied ✓";
-  } catch {
-    $("#copyId").textContent = "Select and copy the ID above";
+  const data = Object.fromEntries(new FormData(e.target));
+  const username = data.username.trim();
+  const email = data.email.trim();
+  const msg = $("#formMsg");
+  if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) {
+    msg.textContent = "Username: 3 to 20 characters, only letters, numbers, _ and .";
+    return e.target.username.focus();
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msg.textContent = "Enter a valid email address.";
+    return e.target.email.focus();
+  }
+  msg.textContent = "";
+  player = { username, email };
+  startQuiz();
 };
-
-$("#startBtn").onclick = () => startQuiz();
 
 function startQuiz() {
-  startedAt = new Date().toISOString();
-  $("#auth").hidden = true;
+  $("#intro").hidden = true;
   $("#quizWrap").hidden = false;
   $("#hud").hidden = false;
   $("#progressWrap").hidden = false;
-  $("#avatar").textContent = currentUser.name.trim()[0].toUpperCase();
-  $("#playerName").textContent = currentUser.username;
-  $("#playerId").textContent = currentUser.id;
+  $$(".avatar").forEach(el => (el.textContent = player.username[0].toUpperCase()));
+  $$(".playerName").forEach(el => (el.textContent = player.username));
   updateProgress();
   window.scrollTo(0, 0);
+
+  startedAt = Date.now();
+  deadline = startedAt + QUIZ_MINUTES * 60 * 1000;
+  tick();
+  timerId = setInterval(tick, 250);
 }
+
+/* ---------- timer ---------- */
+function fmtClock(sec) {
+  return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}
+
+function tick() {
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  $("#timer").textContent = fmtClock(left);
+  $("#timerBox").dataset.state = left <= 60 ? "danger" : left <= 180 ? "warn" : "ok";
+  if (left === 0) finish(true);
+}
+
+// warn before closing the tab mid-quiz (all progress would be lost)
+window.addEventListener("beforeunload", e => {
+  if (player && !finished) e.preventDefault();
+});
 
 /* ---------- build the questions ---------- */
 function normalise(sql) {
@@ -564,7 +524,7 @@ function normalise(sql) {
 }
 
 function escapeHtml(s) {
-  return s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
 // styles inline code and bold text inside questions and options
@@ -584,9 +544,13 @@ function feedback(fb, kind, html) {
 function setStatus(card, state) {
   card.dataset.state = state;
   const s = $(".status", card);
-  s.className = "status ml-auto rounded-md px-2 py-1 font-semibold " +
-    (state === "correct" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300");
-  s.textContent = state === "correct" ? "✓ Correct" : "✗ Wrong";
+  const styles = {
+    correct: ["bg-emerald-500/15 text-emerald-300", "✓ Correct"],
+    incorrect: ["bg-rose-500/15 text-rose-300", "✗ Wrong"],
+    skipped: ["bg-white/5 text-zinc-400", "Not answered"],
+  }[state];
+  s.className = "status ml-auto rounded-md px-2 py-1 font-semibold " + styles[0];
+  s.textContent = styles[1];
 }
 
 // topic nav in the sidebar
@@ -598,7 +562,7 @@ $("#topicNav").innerHTML = TOPICS.map(t => `
 
 QUESTIONS.forEach((item, i) => {
   if (item.topic !== QUESTIONS[i - 1]?.topic) {
-    const n = QUESTIONS.filter(q => q.topic === item.topic).length;
+    const n = topicIndexes(item.topic).length;
     const h = document.createElement("h3");
     h.id = slug(item.topic);
     h.className = "flex scroll-mt-28 items-center gap-3 pt-8 first:pt-0";
@@ -651,7 +615,7 @@ QUESTIONS.forEach((item, i) => {
     // one attempt only: after the first click every option is locked
     opts.forEach(btn => {
       btn.onclick = () => {
-        if (answers[i].response !== null) return;
+        if (finished || answers[i].response !== null) return;
         const j = +btn.dataset.j;
         answers[i].response = LETTER(j) + ". " + stripTags(item.options[j]);
         opts.forEach(b => { b.disabled = true; b.dataset.state = "dim"; });
@@ -690,7 +654,7 @@ QUESTIONS.forEach((item, i) => {
     const check = $(".check", body);
     check.onclick = () => {
       const typed = normalise(ta.value);
-      if (!typed) return;
+      if (finished || !typed) return;
       answers[i].response = ta.value.trim();
       if (item.accept.some(re => re.test(typed))) {
         answers[i].correct = true;
@@ -719,11 +683,11 @@ function updateProgress() {
   const done = answers.filter(a => a.response !== null).length;
   $("#answered").textContent = done;
   $("#progressBar").style.width = (done / TOTAL) * 100 + "%";
-  $("#submitHint").textContent = done === TOTAL
-    ? `All ${TOTAL} questions answered. Answers lock once you submit.`
-    : `You've answered ${done} of ${TOTAL}. Answers lock once you submit.`;
+  $("#finishHint").textContent = done === TOTAL
+    ? `All ${TOTAL} questions answered. Finish to see your result.`
+    : `You've answered ${done} of ${TOTAL}. The quiz also ends when the timer hits 00:00.`;
   TOPICS.forEach(t => {
-    const idx = QUESTIONS.map((q, i) => (q.topic === t ? i : -1)).filter(i => i >= 0);
+    const idx = topicIndexes(t);
     const d = idx.filter(i => answers[i].response !== null).length;
     const link = $(`[data-nav="${slug(t)}"]`);
     $(".count", link).textContent = d + "/" + idx.length;
@@ -731,116 +695,205 @@ function updateProgress() {
   });
 }
 
-/* ---------- submit + result ---------- */
-$("#submitBtn").onclick = async () => {
-  // typed-but-unchecked SQL still counts as an answer (marked not correct)
+/* ---------- finish ---------- */
+$("#finishBtn").onclick = () => {
+  const left = answers.filter(a => a.response === null).length;
+  if (left && !confirm(`${left} question${left > 1 ? "s" : ""} not answered yet. Finish anyway?`)) return;
+  finish(false);
+};
+
+function finish(timeUp) {
+  if (finished) return;
+  finished = true;
+  clearInterval(timerId);
+  // clear any "Mission Passed!" / "Busted!" banner so it doesn't cover the result
+  clearTimeout(showBanner.t);
+  $("#banner").style.opacity = 0;
+  const endedAt = Math.min(Date.now(), deadline);
+
+  // typed-but-unchecked SQL counts as an answer (marked not correct)
   $$("section.q", quiz).forEach((card, i) => {
     const ta = $("textarea", card);
     if (ta && !answers[i].correct && ta.value.trim()) answers[i].response = ta.value.trim();
+    if (answers[i].response === null) setStatus(card, "skipped");
+    else if (!answers[i].correct && !card.dataset.state) setStatus(card, "incorrect");
   });
+  $$("button, textarea", quiz).forEach(el => (el.disabled = true));
   updateProgress();
+  $("#finishBox").hidden = true;
+  $("#reviewBar").hidden = false;
 
-  const left = answers.filter(a => a.response === null).length;
-  if (left && !confirm(left + " question(s) not answered yet. Submit anyway?")) return;
+  const correct = answers.filter(a => a.correct).length;
+  const answered = answers.filter(a => a.response !== null).length;
+  result = {
+    ...player,
+    timeUp,
+    score: correct,
+    total: TOTAL,
+    percentage: Math.round((correct / TOTAL) * 100),
+    wrong: answered - correct,
+    skipped: TOTAL - answered,
+    seconds: Math.round((endedAt - startedAt) / 1000),
+    date: new Date(),
+    topics: TOPICS.map(t => {
+      const idx = topicIndexes(t);
+      return { topic: t, correct: idx.filter(i => answers[i].correct).length, total: idx.length };
+    }),
+  };
+  renderResult();
+  showResultScreen();
+}
 
-  const btn = $("#submitBtn");
-  btn.disabled = true;
-  btn.textContent = "Submitting...";
-  try {
-    const result = await api("/api/submit", {
-      userId: currentUser.id,
-      startedAt,
-      answers: QUESTIONS.map((item, i) => ({
-        question: i + 1,
-        topic: item.topic,
-        type: item.type,
-        prompt: stripTags(item.q),
-        ...answers[i],
-      })),
-    });
-    $$("button, textarea", quiz).forEach(el => (el.disabled = true));
-    $("#submitBox").hidden = true;
-    showResult(result);
-  } catch (err) {
-    $("#submitMsg").textContent = err.message;
-    btn.disabled = false;
-    btn.textContent = "Submit quiz";
-  }
-};
-
-function showResult(r) {
-  const box = $("#result");
-  const t = r.timeTakenSeconds;
-  const time = t == null ? "–" : Math.floor(t / 60) + "m " + (t % 60) + "s";
-  const wrong = answers.filter(a => a.response !== null && !a.correct).length;
-  const skipped = answers.filter(a => a.response === null).length;
+/* ---------- result screen ---------- */
+function renderResult() {
+  const r = result;
   const C = 2 * Math.PI * 52;
   const headline = r.percentage >= 80 ? "Mission passed!" : r.percentage >= 50 ? "Not bad. Keep going!" : "Busted. Time to revise.";
+  const mm = Math.floor(r.seconds / 60), ss = r.seconds % 60;
+  const time = mm + "m " + String(ss).padStart(2, "0") + "s";
+  const date = r.date.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const barColor = pct => (pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-400" : "bg-rose-500");
 
-  const topics = TOPICS.map(topic => {
-    const idx = QUESTIONS.map((q, i) => (q.topic === topic ? i : -1)).filter(i => i >= 0);
-    const c = idx.filter(i => answers[i].correct).length;
-    const pct = Math.round((c / idx.length) * 100);
-    return `
-      <li class="grid grid-cols-[110px_1fr_44px] items-center gap-3 text-sm">
-        <span class="truncate text-zinc-400">${topic}</span>
-        <span class="h-2 overflow-hidden rounded-full bg-white/5">
-          <span class="block h-full rounded-full ${pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-400" : "bg-rose-500"}" style="width:${pct}%"></span>
-        </span>
-        <span class="text-right font-mono text-xs text-zinc-400">${c}/${idx.length}</span>
-      </li>`;
-  }).join("");
-
-  const stat = (label, value, color) => `
-    <div class="rounded-xl border border-white/10 bg-zinc-950/60 p-4">
-      <p class="text-xs text-zinc-500">${label}</p>
-      <p class="mt-1 text-2xl font-bold ${color}">${value}</p>
+  const stat = (label, value, color, sub = "") => `
+    <div class="min-w-0 rounded-xl border border-white/10 bg-zinc-950/70 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+      <p class="truncate text-[10px] font-medium uppercase tracking-wider text-zinc-500 sm:text-[11px]">${label}</p>
+      <p class="mt-0.5 truncate text-base font-bold sm:text-2xl ${color}">${value}</p>
+      ${sub ? `<p class="hidden text-[11px] text-zinc-500 sm:block">${sub}</p>` : ""}
     </div>`;
 
-  box.innerHTML = `
-    <div class="overflow-hidden rounded-2xl border border-amber-400/30 bg-zinc-900/80 shadow-2xl shadow-amber-400/5">
-      <div class="flex flex-col items-center gap-8 border-b border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(251,191,36,0.12),transparent_60%)] p-6 sm:flex-row sm:p-8">
-        <div class="relative size-36 shrink-0">
-          <svg viewBox="0 0 120 120" class="size-36 -rotate-90">
-            <circle cx="60" cy="60" r="52" fill="none" stroke-width="10" class="stroke-white/10"></circle>
-            <circle cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" class="stroke-amber-400 transition-[stroke-dashoffset] duration-1000"
-              stroke-dasharray="${C}" stroke-dashoffset="${C}" id="ring"></circle>
+  $("#resultCard").innerHTML = `
+    <div id="shot" class="group overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-400/30 bg-zinc-900 shadow-2xl shadow-amber-400/10">
+      <!-- top bar -->
+      <div class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5 sm:px-7 sm:py-3">
+        <div class="flex items-center gap-2.5">
+          <div class="grid size-8 place-items-center rounded-lg bg-amber-400 font-mono text-[11px] font-bold text-zinc-950">SQL</div>
+          <p class="text-sm font-semibold">SQL Final Quiz <span class="font-normal text-zinc-500">· Result</span></p>
+        </div>
+        <p class="text-right text-[11px] text-zinc-500 sm:text-xs">${date}</p>
+      </div>
+
+      <!-- score + player -->
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 bg-[radial-gradient(ellipse_at_top_left,rgba(251,191,36,0.12),transparent_60%)] px-4 py-4 sm:gap-7 sm:px-7 sm:py-5">
+        <div class="relative size-24 shrink-0 sm:size-32">
+          <svg viewBox="0 0 120 120" class="size-full -rotate-90">
+            <circle cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke="rgba(255,255,255,0.08)"></circle>
+            <circle id="ring" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" stroke="#fbbf24"
+              stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition: stroke-dashoffset 1s ease-out"></circle>
           </svg>
           <div class="absolute inset-0 grid place-items-center text-center">
-            <div><p class="text-3xl font-extrabold">${r.percentage}%</p><p class="font-mono text-xs text-zinc-400">${r.score} / ${r.total}</p></div>
+            <div>
+              <p class="text-2xl font-extrabold leading-none sm:text-4xl">${r.percentage}%</p>
+              <p class="mt-1 font-mono text-[11px] text-zinc-400 sm:text-xs">${r.score} / ${r.total}</p>
+            </div>
           </div>
         </div>
-        <div class="text-center sm:text-left">
-          <p class="text-sm font-medium text-amber-300">Result saved · Attempt ${r.attemptId}</p>
-          <h2 class="mt-1 text-3xl font-extrabold tracking-tight">${headline}</h2>
-          <p class="mt-2 text-zinc-400"><span class="name font-medium text-zinc-200"></span>, you got ${r.score} of ${r.total} right.</p>
-          <div class="mt-5 flex flex-wrap justify-center gap-2 sm:justify-start">
-            <button type="button" id="reviewBtn" class="rounded-lg border border-white/10 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:bg-white/5">Review answers</button>
-            <button type="button" id="againBtn" class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300">Take it again</button>
+
+        <div class="min-w-0">
+          ${r.timeUp ? `<span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-300">⏱ Time's up</span>` : ""}
+          <h2 id="resultTitle" class="mt-1 text-lg font-extrabold leading-tight tracking-tight sm:mt-1.5 sm:text-3xl">${headline}</h2>
+          <div class="mt-2.5 inline-flex max-w-full items-center gap-2.5 rounded-xl border border-white/10 bg-zinc-950/60 py-1.5 pl-1.5 pr-3 sm:mt-3 sm:gap-3 sm:py-2 sm:pl-2 sm:pr-4">
+            <span class="grid size-8 sm:size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-orange-500 text-base font-bold text-zinc-950">${escapeHtml(r.username[0].toUpperCase())}</span>
+            <span class="min-w-0 leading-tight">
+              <span class="block truncate font-semibold">${escapeHtml(r.username)}</span>
+              <span class="block truncate text-xs text-zinc-400">${escapeHtml(r.email)}</span>
+            </span>
           </div>
         </div>
       </div>
-      <div class="grid gap-8 p-6 sm:p-8 md:grid-cols-2">
-        <div class="grid grid-cols-2 gap-3 content-start">
-          ${stat("Correct", r.score, "text-emerald-400")}
-          ${stat("Wrong", wrong, "text-rose-400")}
-          ${stat("Skipped", skipped, "text-zinc-300")}
-          ${stat("Time", time, "text-zinc-100")}
-        </div>
-        <div>
-          <p class="mb-4 text-xs font-semibold uppercase tracking-wider text-zinc-500">By topic</p>
-          <ul class="space-y-3">${topics}</ul>
-        </div>
+
+      <!-- stats -->
+      <div class="grid grid-cols-4 gap-2 border-t border-white/10 px-4 py-3 sm:gap-2.5 sm:px-7 sm:py-3.5">
+        ${stat("Correct", r.score, "text-emerald-400")}
+        ${stat("Wrong", r.wrong, "text-rose-400")}
+        ${stat("Skipped", r.skipped, "text-zinc-300")}
+        ${stat("Time", time, "text-zinc-100", "of " + QUIZ_MINUTES + " min")}
+      </div>
+
+      <!-- by topic -->
+      <div class="border-t border-white/10 px-4 py-3 sm:px-7 sm:py-4">
+        <p class="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">By topic</p>
+        <ul class="grid grid-cols-2 gap-x-5 gap-y-2 sm:gap-x-8 sm:gap-y-2.5 lg:grid-cols-3">
+          ${r.topics.map(t => {
+            const pct = Math.round((t.correct / t.total) * 100);
+            return `
+              <li class="grid grid-cols-[minmax(0,64px)_1fr_28px] items-center gap-2 text-xs sm:grid-cols-[88px_1fr_34px] sm:gap-2.5 sm:text-[13px]">
+                <span class="truncate text-zinc-400">${t.topic}</span>
+                <span class="h-1.5 overflow-hidden rounded-full bg-white/5">
+                  <span class="block h-full rounded-full ${barColor(pct)}" style="width:${pct}%"></span>
+                </span>
+                <span class="text-right font-mono text-xs text-zinc-400">${t.correct}/${t.total}</span>
+              </li>`;
+          }).join("")}
+        </ul>
+      </div>
+
+      <!-- actions (swapped for a caption in the screenshot) -->
+      <div class="relative border-t border-white/10 bg-zinc-950/40 px-4 py-3 sm:px-7 sm:py-4">
+      <p class="absolute inset-0 hidden items-center justify-center text-xs text-zinc-500 group-data-[capturing=true]:flex">SQL Final Quiz · result for ${escapeHtml(r.username)}</p>
+      <div class="flex flex-wrap items-center justify-center gap-2 group-data-[capturing=true]:invisible sm:justify-end">
+        <button type="button" id="reviewBtn" class="rounded-lg border border-white/10 px-3 py-2 text-sm sm:px-4 font-medium text-zinc-200 transition hover:bg-white/5">Review answers</button>
+        <button type="button" id="againBtn" class="rounded-lg border border-white/10 px-3 py-2 text-sm sm:px-4 font-medium text-zinc-200 transition hover:bg-white/5">Take it again</button>
+        <button type="button" id="shotBtn" class="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 disabled:opacity-60">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Save screenshot
+        </button>
+      </div>
       </div>
     </div>`;
-  $(".name", box).textContent = r.user.name;
-  $("#reviewBtn").onclick = () => quiz.scrollIntoView({ behavior: "smooth" });
+
+  $("#reviewBtn").onclick = hideResultScreen;
   $("#againBtn").onclick = () => location.reload();
-  box.hidden = false;
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  $("#shotBtn").onclick = saveScreenshot;
+}
+
+function showResultScreen() {
+  $("#resultScreen").hidden = false;
+  document.body.style.overflow = "hidden";
+  const ring = $("#ring");
+  const C = 2 * Math.PI * 52;
+  ring.setAttribute("stroke-dashoffset", C);
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    $("#ring").setAttribute("stroke-dashoffset", C * (1 - r.percentage / 100));
+    ring.setAttribute("stroke-dashoffset", C * (1 - result.percentage / 100));
   }));
+}
+
+function hideResultScreen() {
+  $("#resultScreen").hidden = true;
+  document.body.style.overflow = "";
+}
+
+$(".showResult").onclick = showResultScreen;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#resultScreen").hidden) hideResultScreen();
+});
+
+/* ---------- screenshot of the result screen ---------- */
+async function saveScreenshot() {
+  const btn = $("#shotBtn");
+  if (!window.htmlToImage) return toast("Screenshot tool didn't load. Check your internet, or press Cmd+Shift+4 (Mac) / Win+Shift+S (Windows).", "bad");
+  btn.disabled = true;
+  const shot = $("#shot");
+  shot.dataset.capturing = "true";
+  try {
+    const screen = $("#resultScreen");
+    const dataUrl = await htmlToImage.toPng(screen, {
+      pixelRatio: 2,
+      backgroundColor: "#09090b",
+      width: screen.clientWidth,
+      height: screen.clientHeight,
+    });
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = `sql-quiz-${result.username}-${result.percentage}pct.png`;
+    a.click();
+    toast("Screenshot saved to your downloads.", "good");
+  } catch (err) {
+    console.error(err);
+    toast("Couldn't save the screenshot. Press Cmd+Shift+4 (Mac) or Win+Shift+S (Windows) instead.", "bad");
+  } finally {
+    shot.dataset.capturing = "false";
+    btn.disabled = false;
+  }
 }
 
 /* ---------- right / wrong effects ---------- */
@@ -896,7 +949,6 @@ function playMusic(file, fallback) {
   playMusic.current = a;
   a.play().catch(err => {
     console.warn("Could not play " + file + ":", err);
-    toast("Couldn't play " + file + " (" + err.name + "). Check the tab isn't muted.", "bad");
     fallback();
   });
 }
